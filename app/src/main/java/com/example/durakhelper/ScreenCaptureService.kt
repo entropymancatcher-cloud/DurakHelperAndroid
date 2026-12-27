@@ -34,6 +34,7 @@ class ScreenCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
         const val EXTRA_TEXT = "recognized_text"
         const val EXTRA_COUNT = "block_count"
+        const val EXTRA_CARDS = "recognized_cards"
         private const val CHANNEL_ID = "durak_capture"
         private const val NOTIFICATION_ID = 42
     }
@@ -47,6 +48,7 @@ class ScreenCaptureService : Service() {
     private val processing = AtomicBoolean(false)
     private var lastRun = 0L
     private var lastText = ""
+    private var lastCardSummary = ""
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -162,11 +164,15 @@ class ScreenCaptureService : Service() {
         recognizer.process(input)
             .addOnSuccessListener { result ->
                 val text = result.text
-                if (text != lastText) {
+                val cards = extractVisibleCards(text)
+                val summary = if (cards.isEmpty()) "Не удалось подтвердить карты по распознанным символам." else cards.joinToString("  ")
+                if (text != lastText || summary != lastCardSummary) {
                     lastText = text
+                    lastCardSummary = summary
                     val broadcast = Intent(ACTION_OCR_RESULT).setPackage(packageName)
                         .putExtra(EXTRA_TEXT, text)
                         .putExtra(EXTRA_COUNT, result.textBlocks.size)
+                        .putExtra(EXTRA_CARDS, summary)
                     sendBroadcast(broadcast)
                 }
             }
@@ -174,6 +180,13 @@ class ScreenCaptureService : Service() {
                 bitmap.recycle()
                 processing.set(false)
             }
+    }
+
+    private fun extractVisibleCards(text: String): List<String> {
+        val pattern = Regex("(10|[6-9JQKAВКДТ])\\s*([♠♥♦♣])")
+        return pattern.findAll(text.uppercase()).mapNotNull { match ->
+            CardEngine.parse(match.groupValues[1], match.groupValues[2])?.toString()
+        }.distinct().toList()
     }
 
     private fun createNotificationChannel() {
