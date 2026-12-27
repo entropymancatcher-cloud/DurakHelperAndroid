@@ -18,18 +18,17 @@ class MainActivity : Activity() {
     private val requestCapture = 7001
     private lateinit var status: TextView
     private lateinit var recognized: TextView
+    private lateinit var cardsView: TextView
     private lateinit var startButton: Button
 
     private val resultReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val text = intent?.getStringExtra(ScreenCaptureService.EXTRA_TEXT).orEmpty()
             val count = intent?.getIntExtra(ScreenCaptureService.EXTRA_COUNT, 0) ?: 0
+            val cards = intent?.getStringExtra(ScreenCaptureService.EXTRA_CARDS) ?: "Ожидание анализа карт..."
             runOnUiThread {
-                recognized.text = if (text.isBlank()) {
-                    "Пока текст на экране не распознан."
-                } else {
-                    "Распознанный текстовый слой:\n\n$text\n\nТекстовых блоков: $count"
-                }
+                cardsView.text = "Найденные карты\n$cards"
+                recognized.text = if (text.isBlank()) "Текст на экране не найден." else "Диагностика OCR (не список карт):\n$text\n\nТекстовых блоков: $count"
             }
         }
     }
@@ -81,8 +80,14 @@ class MainActivity : Activity() {
             setTextColor(0xFFE5BD68.toInt())
             setPadding(0, 16, 0, 16)
         }
+        cardsView = TextView(this).apply {
+            text = "Найденные карты\nПока нет подтверждённых карт."
+            textSize = 21f
+            setTextColor(0xFF72E6A3.toInt())
+            setPadding(0, 18, 0, 12)
+        }
         val heading = TextView(this).apply {
-            text = "Результат распознавания текста"
+            text = "Диагностика экрана"
             textSize = 18f
             setTextColor(0xFFFFFFFF.toInt())
             setPadding(0, 14, 0, 8)
@@ -98,6 +103,7 @@ class MainActivity : Activity() {
         page.addView(startButton, match())
         page.addView(stopButton, match())
         page.addView(info)
+        page.addView(cardsView)
         page.addView(heading)
         page.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(page)
