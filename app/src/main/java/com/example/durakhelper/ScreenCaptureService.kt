@@ -118,14 +118,14 @@ class ScreenCaptureService : Service() {
             }
         }, handler)
 
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { stopCapture() }
+        }, handler)
         virtualDisplay = projection?.createVirtualDisplay(
             "DurakHelperDisplay", width, height, density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader!!.surface, null, handler
         )
-        projection?.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { stopCapture() }
-        }, handler)
     }
 
     private fun imageToBitmap(image: Image): Bitmap {
